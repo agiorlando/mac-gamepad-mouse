@@ -123,11 +123,11 @@ final class MouseInjector {
 
     /// AppKit global → Quartz global for `CGEvent` mouse positions (primary display–relative flip on Y).
     private func quartzGlobalPoint(fromAppKitGlobal location: CGPoint) -> CGPoint {
-        guard let main = NSScreen.main ?? NSScreen.screens.first else {
-            return location
-        }
-        // `main.frame` is in global AppKit coords; maxY is the top edge of the primary display.
-        return CGPoint(x: location.x, y: main.frame.maxY - location.y)
+        // Must use the *primary* display (origin 0,0 in both spaces), not `NSScreen.main`:
+        // `NSScreen.main` is the screen with the key window, and with multiple displays its frame
+        // makes every converted point drift by that screen's offset (pointer races off-screen).
+        let primaryHeight = CGDisplayBounds(CGMainDisplayID()).height
+        return CGPoint(x: location.x, y: primaryHeight - location.y)
     }
 
     private func clampToScreens(x: CGFloat, y: CGFloat) -> CGPoint {
